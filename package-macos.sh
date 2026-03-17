@@ -10,6 +10,7 @@ cd "$PROJECT_ROOT"
 rm -f "$OUT_PATH"
 
 tar \
+  --exclude="$OUT_NAME" \
   --exclude='.git' \
   --exclude='node_modules' \
   --exclude='frontend/node_modules' \

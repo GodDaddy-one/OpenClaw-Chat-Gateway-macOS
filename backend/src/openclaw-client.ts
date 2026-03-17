@@ -154,9 +154,8 @@ export class OpenClawClient extends EventEmitter {
 
   async testConnection(): Promise<boolean> {
     try {
-      await this.connect();
-      const result = await this.runCommand(['status']);
-      return result.code === 0;
+      const result = await this.runCommand(['dashboard', '--no-open']);
+      return result.code === 0 && /Dashboard URL:/i.test(result.stdout + result.stderr);
     } catch {
       return false;
     }

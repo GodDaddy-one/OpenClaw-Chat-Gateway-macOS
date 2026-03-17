@@ -302,12 +302,13 @@ app.post('/api/config/test', async (req, res) => {
     const client = new OpenClawClient({ gatewayUrl, token, password });
     client.on('error', (err: any) => { console.error('[API] Client error:', err); });
     
-    // Attempt to connect and authenticate
-    console.log('[API] /api/config/test - Connecting client');
-    await client.connect();
-    
-    // If we reach here, connection and authentication succeeded
-    console.log('[API] /api/config/test - Connection successful, disconnecting');
+    // Fast compatibility check: verify local OpenClaw is reachable
+    console.log('[API] /api/config/test - Checking OpenClaw availability');
+    const ok = await client.testConnection();
+    if (!ok) {
+      return res.json({ success: false, message: 'OpenClaw is not reachable' });
+    }
+    console.log('[API] /api/config/test - Connection successful');
     client.disconnect();
     res.json({ success: true, message: 'Connection successful' });
   } catch (error: any) {

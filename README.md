@@ -154,8 +154,8 @@ curl -fsSL https://raw.githubusercontent.com/liandu2024/OpenClaw-Chat-Gateway/ma
 
 ### 1）克隆项目
 ```bash
-git clone <your-repo-url>
-cd OpenClaw-Chat-Gateway
+git clone https://github.com/GodDaddy-one/OpenClaw-Chat-Gateway-macOS.git
+cd OpenClaw-Chat-Gateway-macOS
 ```
 
 ### 2）一键安装并启动
@@ -424,8 +424,8 @@ curl -fsSL https://raw.githubusercontent.com/liandu2024/OpenClaw-Chat-Gateway/ma
 
 ### Install and start
 ```bash
-git clone <your-repo-url>
-cd OpenClaw-Chat-Gateway
+git clone https://github.com/GodDaddy-one/OpenClaw-Chat-Gateway-macOS.git
+cd OpenClaw-Chat-Gateway-macOS
 ./install-macos.sh
 ```
 

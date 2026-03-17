@@ -342,11 +342,6 @@ brew install --cask libreoffice
 
 ---
 
-## 社群与支持
-
-- **Telegram 群**: [安格视界 (AngeWorld)](https://t.me/angeworld2024)
-- **资源站**: [安格超市 (Ange Market)](https://blog.angeworld.cc/market/)
-- **AI 接口**: [芝麻开门 AI 接口](https://ai.opendoor.cn)
 
 ---
 
@@ -516,6 +511,4 @@ Check:
 
 ## Community
 
-- **Telegram**: [AngeWorld](https://t.me/angeworld2024)
-- **Resources**: [Ange Market](https://blog.angeworld.cc/market/)
-- **AI API**: [OpenDoor AI](https://ai.opendoor.cn)
+

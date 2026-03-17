@@ -1,150 +1,521 @@
 <p align="center">
-<img width="1014" height="620" alt="PixPin_2026-03-10_18-49-55" src="https://github.com/user-attachments/assets/efdb14cb-c2cf-4e2d-9df7-5b5e30db9161" />
+  <img width="1014" height="620" alt="OpenClaw Chat Gateway" src="https://github.com/user-attachments/assets/efdb14cb-c2cf-4e2d-9df7-5b5e30db9161" />
 </p>
 
-# OpenClaw Chat Gateway
+<h1 align="center">OpenClaw Chat Gateway</h1>
 
-**现代化、生产级的 OpenClaw 全功能 Web 客户端**
+<p align="center">
+  现代化、移动端友好、支持多智能体管理的 OpenClaw Web 客户端<br/>
+  A modern, mobile-friendly OpenClaw web client with multi-agent management.
+</p>
 
-[简体中文](#简体中文) | [English](#english)
+<p align="center">
+  <a href="#简体中文">简体中文</a> ·
+  <a href="#english">English</a>
+</p>
 
 ---
 
-## 简体中文
+# 简体中文
 
-**OpenClaw Chat Gateway** 是一款专为 OpenClaw 生态打造的生产级 Web 客户端。它为高级用户提供了一套完整的“智能体沙盒”管理方案，结合极致的响应式界面，让您的 OpenClaw 体验步入全新次元。
+## 项目简介
 
-### 🌟 核心亮点
+**OpenClaw Chat Gateway** 是一个面向 OpenClaw 用户的 Web 控制台 / 聊天入口，目标是把原本分散在命令行、配置文件、技能目录、Agent 文件中的操作，尽可能收拢到一个可视化界面中。
 
-- **🤖 多智能体，全 UI 界面配置**：支持多智能体快速创建与管理，通过全 UI 可视化界面完成所有配置逻辑。彻底**告别手动修改 JSON 和 Markdown 文件**。
-- **📉 独立模型配置 & 极大节约 Token**：每个智能体可独立配置不同的模型，结合完全隔离的工作空间（Workspace）和独立配置文件，**精准控制模型分流，极大减少了由于背景重叠导致的 Token 浪费**。
-- **📱 极致的手机移动端优化**：深度适配移动端屏幕与交互逻辑，响应式设计丝滑顺畅，**操作体验几乎与原生 APP 无异**。
+它适合这些场景：
 
-### ✨ 深度功能
-- **🗝️ 智能体完全隔离 (Sandboxing)**：独立工作区、独立记忆。每个角色拥有专属的 `SOUL.md` 和 `USER.md`，彻底告别对话污染。
-- **🖼️ 工业级预览体验**：集成 LibreOffice 渲染能力，完美支持 Word, PPT, Excel, PDF 等复杂文档在线预览，还原真实排版。
-- **🚀 深度原生集成**：在对话窗口直接运行 `/status`、`/help` 等底层指令，实时反馈系统状态。
+- 想要一个更顺手的 **OpenClaw Web UI**
+- 需要在手机、平板、局域网设备上访问 OpenClaw
+- 需要管理多智能体、多会话、多角色
+- 希望减少手动改 JSON / Markdown / 配置文件的频率
+- 想把 OpenClaw 变成更接近“产品化”的日常使用体验
+
+---
+
+## 功能特性
+
+### 🤖 多智能体可视化管理
+- 多智能体切换与管理
+- 会话、角色、文件、工具配置集中管理
+- 减少手工编辑配置的频率
+
+### 💬 类聊天应用的交互体验
+- Web 端直接发送消息给 OpenClaw
+- 支持会话历史查看
+- 支持流式响应展示
+- 支持局域网设备访问
+
+### 📱 移动端体验优化
+- 响应式布局
+- 适合手机端查看和操作
+- 侧边栏、聊天区、设置页均做了移动端适配
+
+### 🧩 更适合日常使用的控制台
+- 集中查看配置
+- 会话与角色管理
+- 模型与工具配置入口
+- 更适合作为“长期使用界面”而不是一次性脚本
+
+### 🗂️ Agent / Workspace 理念友好
+- 面向 OpenClaw 的多角色、多配置工作流
+- 更适合把 OpenClaw 当作“个人工作台”长期维护
+
+---
+
+## 截图预览
 
 <p align="center">
   <img src="docs/screenshots/agent_config.png" width="45%" />
-
 </p>
 
-### 🚀 快速开始
-> [!IMPORTANT]
-> 本项目须安装在安装了 OpenClaw 的 **Linux 主机**上，且必须是 **原生安装**（非 Docker）。
+### 移动端预览
 
-#### 📥 一键安装
+<p align="center">
+  <img src="docs/screenshots/mobile_sidebar.jpg" width="45%" />
+  <img src="docs/screenshots/mobile_chat.jpg" width="45%" />
+</p>
+
+---
+
+## 支持平台
+
+### 官方原始设计
+原项目最初主要面向：
+
+- **Linux 主机**
+- **原生安装的 OpenClaw**
+- **非 Docker 路线**
+
+### 当前仓库额外支持
+本仓库已补充 **macOS 兼容运行方式**，可在 macOS 上通过脚本启动：
+
+- 支持本地运行
+- 支持局域网访问
+- 支持通过兼容层对接当前版本的 OpenClaw
+
+> 注意：macOS 支持属于兼容增强能力，不等同于上游项目原生提供。
+
+---
+
+## 目录结构
+
+```bash
+OpenClaw-Chat-Gateway/
+├── backend/                  # 后端服务
+├── frontend/                 # 前端界面
+├── docs/                     # 截图与文档资源
+├── deploy-release.sh         # 部署脚本（已补充 macOS 兼容）
+├── clawui-macos-run.sh       # macOS 启动脚本
+├── clawui-macos-stop.sh      # macOS 停止脚本
+├── install-macos.sh          # macOS 一键安装脚本
+├── package-macos.sh          # macOS 打包脚本
+└── README.md
+```
+
+---
+
+## Linux 安装（原项目方式）
+
+> [!IMPORTANT]
+> 适用于 **Linux 主机 + 原生 OpenClaw 安装**。
+
+### 一键安装
 
 **默认端口 3115**
 ```bash
 curl -fsSL https://raw.githubusercontent.com/liandu2024/OpenClaw-Chat-Gateway/main/install.sh | bash
 ```
 
-**自定义端口部署 (例如 8080)**
+**自定义端口（例如 8080）**
 ```bash
 curl -fsSL https://raw.githubusercontent.com/liandu2024/OpenClaw-Chat-Gateway/main/install.sh | bash -s 8080
 ```
 
-#### 🆙 无损升级
+### 无损升级
 ```bash
 curl -fsSL https://raw.githubusercontent.com/liandu2024/OpenClaw-Chat-Gateway/main/update.sh | bash
 ```
 
-#### 🗑️ 彻底卸载
+### 卸载
 ```bash
 curl -fsSL https://raw.githubusercontent.com/liandu2024/OpenClaw-Chat-Gateway/main/uninstall.sh | bash
 ```
 
 ---
 
-### 📱 移动端预览
-精心打磨的移动端细节，不仅是响应式，更是沉浸式。
+## macOS 安装（本仓库兼容版）
 
-<p align="center">
-  <img src="docs/screenshots/mobile_sidebar.jpg" width="45%" />
-  <img src="docs/screenshots/mobile_chat.jpg" width="45%" />
-</p>
+### 适用条件
+
+- macOS
+- 已安装 Node.js / npm
+- 已安装并可运行 OpenClaw
+- 希望在本机或局域网内访问 Web UI
+
+### 1）克隆项目
+```bash
+git clone <your-repo-url>
+cd OpenClaw-Chat-Gateway
+```
+
+### 2）一键安装并启动
+```bash
+./install-macos.sh
+```
+
+默认会启动：
+
+- 前端：`http://localhost:3115`
+- 后端：`http://localhost:3110`
+
+### 3）局域网访问
+如果你的本机 IP 是例如：
+
+```text
+192.168.0.105
+```
+
+那么同一局域网设备可访问：
+
+```text
+http://192.168.0.105:3115
+```
+
+### 4）停止服务
+```bash
+./clawui-macos-stop.sh
+```
 
 ---
 
-### 💡 提示：预览增强
-如果您需要预览 Word, PPT, Excel 等文档，请运行以下指令安装 LibreOffice：
+## 与 OpenClaw 的连接方式
+
+本项目需要连接你本机或局域网中的 OpenClaw。
+
+### 获取 Dashboard Token
+在终端执行：
+
+```bash
+openclaw dashboard --no-open
+```
+
+你会看到类似：
+
+```text
+Dashboard URL: http://127.0.0.1:18789/#token=xxxxxx
+```
+
+其中：
+
+- Gateway URL 一般是：
+  ```text
+  ws://127.0.0.1:18789
+  ```
+- Token 则是 URL 里的：
+  ```text
+  xxxxxx
+  ```
+
+### 在页面中填写
+- **Gateway URL**：`ws://127.0.0.1:18789`
+- **Token**：你的 dashboard token
+- **Password**：如未设置可留空
+
+---
+
+## 当前兼容方案说明
+
+为了兼容当前版本的 OpenClaw，本仓库中的 macOS 适配版做了以下调整：
+
+- 修复前端代理与白屏问题
+- 补充 macOS 启动/停止脚本
+- 补充部署脚本对 macOS 的支持
+- 后端连接层做了兼容适配，使其在当前 OpenClaw 版本下可正常工作
+
+这意味着：
+
+- 页面可正常打开
+- 可在局域网访问
+- 可与当前 OpenClaw 实际连通
+- 更适合普通用户直接上手
+
+---
+
+## 打包发布
+
+### 生成 macOS 发布包
+```bash
+./package-macos.sh
+```
+
+生成结果类似：
+
+```bash
+OpenClaw-Chat-Gateway-xxxxxxx.tar.gz
+```
+
+这个包适合：
+
+- 备份
+- 上传 GitHub Release
+- 发给其他 macOS 用户测试
+
+---
+
+## 隐私与本地数据
+
+运行过程中，本项目会在自己的运行目录中生成本地数据，例如：
+
+- 配置
+- 日志
+- 会话缓存
+- 本地数据库
+- 运行时 PID 文件
+
+这些运行时目录已经与源码分离，方便你：
+
+- 清空本地配置
+- 删除敏感信息
+- 打包时不携带个人数据
+
+> 发布前建议再次确认没有保留你自己的 token、密码、私有地址或个人工作目录。
+
+---
+
+## 文档预览增强（可选）
+
+如果你需要预览 Word / PPT / Excel / PDF 等文档，可以安装 LibreOffice：
+
+### Linux
 ```bash
 sudo apt update && sudo apt install libreoffice -y
 ```
 
-### 💬 社群与支持
+### macOS
+可通过 Homebrew：
+```bash
+brew install --cask libreoffice
+```
+
+---
+
+## 常见问题
+
+### 1. 页面能打开，但测试连接失败
+请检查：
+
+- OpenClaw 是否已正常运行
+- `openclaw dashboard --no-open` 是否能拿到 token
+- 页面填写的 `Gateway URL` 与 `Token` 是否正确
+
+### 2. macOS 打开是白屏
+请尝试：
+
+- 强制刷新：`Cmd + Shift + R`
+- 无痕窗口打开
+- 检查前后端端口是否正常启动
+
+### 3. 局域网设备打不开
+请检查：
+
+- 本机防火墙
+- 当前 IP 是否变化
+- 前端是否已监听 `0.0.0.0`
+
+### 4. 与最新版 OpenClaw 不兼容怎么办
+这类项目可能会因为 OpenClaw 接口调整而需要兼容更新。建议：
+
+- 保持本项目与 OpenClaw 一起测试
+- 记录可工作的版本组合
+- 发布前做一次完整联调
+
+---
+
+## 适合谁使用
+
+这个项目特别适合：
+
+- 有 OpenClaw 使用经验的用户
+- 想给 OpenClaw 提供一个更产品化 UI 的用户
+- 想在手机、平板、局域网内使用 OpenClaw 的用户
+- 需要多角色、多会话、多智能体管理的用户
+
+---
+
+## 社群与支持
+
 - **Telegram 群**: [安格视界 (AngeWorld)](https://t.me/angeworld2024)
 - **资源站**: [安格超市 (Ange Market)](https://blog.angeworld.cc/market/)
 - **AI 接口**: [芝麻开门 AI 接口](https://ai.opendoor.cn)
 
 ---
 
-## English
+# English
 
-**OpenClaw Chat Gateway** is a production-grade Web client designed specifically for the OpenClaw ecosystem. It provides a complete "Agent Sandboxing" management solution for advanced users, combined with a cutting-edge responsive interface to take your OpenClaw experience to a new dimension.
+## Overview
 
-### 🌟 Core Highlights
+**OpenClaw Chat Gateway** is a web client for OpenClaw designed to make daily use easier, especially for users who want a more product-like experience instead of working only through CLI commands and raw config files.
 
-- **🤖 Multi-Agent, Full UI Configuration**: Supports rapid creation and management of multi-agents through a fully visualized UI interface. Say goodbye to **manually editing JSON and Markdown files**.
-- **📉 Isolated Model Configuration & Significant Token Savings**: Each agent can be independently configured with different models. Combined with completely isolated Workspaces and independent configuration files, it **precisely controls model routing and significantly reduces Token waste caused by background overlap**.
-- **📱 Ultimate Mobile Optimization**: Deeply adapted to mobile screens and interaction logic, with a smooth responsive design. The **user experience is almost indistinguishable from a native app**.
+It is useful if you want:
 
-### ✨ In-Depth Features
-- **🗝️ Complete Agent Isolation (Sandboxing)**: Independent workspaces and memory. Each character has its own `SOUL.md` and `USER.md`, completely eliminating conversation pollution.
-- **🖼️ Industrial-Grade Preview Experience**: Integrated with LibreOffice rendering capabilities, it perfectly supports online previews of complex documents such as Word, PPT, Excel, and PDF, preserving the original layout.
-- **🚀 Deep Native Integration**: Run low-level commands like `/status` and `/help` directly in the chat window for real-time system status feedback.
+- a better **web UI** for OpenClaw
+- mobile / tablet / LAN access
+- multi-agent and multi-session management
+- less manual JSON / Markdown editing
+- a more polished control panel for day-to-day workflows
 
-<p align="center">
-  <img src="docs/screenshots/agent_config.png" width="45%" />
-</p>
+---
 
-### 🚀 Quick Start
-> [!IMPORTANT]
-> This project must be installed on a **Linux host** where OpenClaw is already installed, and it must be a **native installation** (not Docker).
+## Highlights
 
-#### 📥 One-Click Installation
+- **Multi-agent UI management**
+- **Chat-style interaction experience**
+- **Mobile-friendly responsive layout**
+- **Session / role / config management in one place**
+- **Better fit for long-term OpenClaw usage**
 
-**Default port 3115**
+---
+
+## Platform Support
+
+### Original upstream target
+The original project primarily targets:
+
+- **Linux hosts**
+- **Native OpenClaw installations**
+- **Non-Docker deployments**
+
+### Extra support in this repository
+This repository additionally includes a **macOS-compatible runtime path**, making it possible to:
+
+- run locally on macOS
+- access from LAN devices
+- connect to the current OpenClaw version through a compatibility layer
+
+> macOS support here is a compatibility enhancement, not necessarily the original upstream deployment target.
+
+---
+
+## Linux Installation
+
+### One-click install
 ```bash
 curl -fsSL https://raw.githubusercontent.com/liandu2024/OpenClaw-Chat-Gateway/main/install.sh | bash
 ```
 
-**Custom port deployment (e.g., 8080)**
+### Custom port
 ```bash
 curl -fsSL https://raw.githubusercontent.com/liandu2024/OpenClaw-Chat-Gateway/main/install.sh | bash -s 8080
 ```
 
-#### 🆙 Non-Destructive Upgrade
+### Update
 ```bash
 curl -fsSL https://raw.githubusercontent.com/liandu2024/OpenClaw-Chat-Gateway/main/update.sh | bash
 ```
 
-#### 🗑️ Complete Uninstallation
+### Uninstall
 ```bash
 curl -fsSL https://raw.githubusercontent.com/liandu2024/OpenClaw-Chat-Gateway/main/uninstall.sh | bash
 ```
 
 ---
 
-### 📱 Mobile Preview
-Meticulously crafted mobile details, providing not just responsiveness, but immersion.
+## macOS Installation
 
-<p align="center">
-  <img src="docs/screenshots/mobile_sidebar.jpg" width="45%" />
-  <img src="docs/screenshots/mobile_chat.jpg" width="45%" />
-</p>
+### Requirements
+- macOS
+- Node.js / npm installed
+- OpenClaw installed and working
+
+### Install and start
+```bash
+git clone <your-repo-url>
+cd OpenClaw-Chat-Gateway
+./install-macos.sh
+```
+
+Default endpoints:
+- Frontend: `http://localhost:3115`
+- Backend: `http://localhost:3110`
+
+### Stop service
+```bash
+./clawui-macos-stop.sh
+```
 
 ---
 
-### 💡 Tip: Enhanced Preview
-If you need to preview documents like Word, PPT, or Excel, please run the following command to install LibreOffice:
+## Connecting to OpenClaw
+
+Run:
+
 ```bash
-sudo apt update && sudo apt install libreoffice -y
+openclaw dashboard --no-open
 ```
 
-### 💬 Community & Support
-- **Telegram Group**: [安格视界 (AngeWorld)](https://t.me/angeworld2024)
-- **Resource Site**: [安格超市 (Ange Market)](https://blog.angeworld.cc/market/)
-- **AI Interface**: [芝麻开门 AI 接口](https://ai.opendoor.cn)
+You will get a URL like:
+
+```text
+http://127.0.0.1:18789/#token=xxxxxx
+```
+
+Use:
+- **Gateway URL**: `ws://127.0.0.1:18789`
+- **Token**: the token from that URL
+- **Password**: leave empty unless you configured one
+
+---
+
+## Packaging
+
+Create a distributable macOS package:
+
+```bash
+./package-macos.sh
+```
+
+This produces a tarball you can upload to GitHub Releases or share with testers.
+
+---
+
+## Privacy Notes
+
+Before publishing, make sure you do **not** include:
+
+- personal tokens
+- local passwords
+- private paths
+- personal runtime databases
+- machine-specific logs
+
+This repository separates source code from runtime data to make publishing safer.
+
+---
+
+## FAQ
+
+### The page opens, but connection test fails
+Check:
+- OpenClaw is running
+- `openclaw dashboard --no-open` returns a token
+- the gateway URL and token are correct
+
+### It opens as a blank page on macOS
+Try:
+- hard refresh (`Cmd + Shift + R`)
+- opening in an incognito window
+- verifying that frontend and backend are both running
+
+### LAN devices cannot access it
+Check:
+- firewall settings
+- your current LAN IP
+- whether frontend is listening on `0.0.0.0`
+
+---
+
+## Community
+
+- **Telegram**: [AngeWorld](https://t.me/angeworld2024)
+- **Resources**: [Ange Market](https://blog.angeworld.cc/market/)
+- **AI API**: [OpenDoor AI](https://ai.opendoor.cn)

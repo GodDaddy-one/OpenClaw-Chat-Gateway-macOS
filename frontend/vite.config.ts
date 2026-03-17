@@ -17,15 +17,15 @@ export default defineConfig({
     allowedHosts: true,
     proxy: {
       '/api': {
-        target: `http://localhost:${process.env.BACKEND_PORT || 3100}`,
+        target: `http://127.0.0.1:${process.env.BACKEND_PORT || 3100}`,
         changeOrigin: true,
       },
       '/uploads': {
-        target: `http://localhost:${process.env.BACKEND_PORT || 3100}`,
+        target: `http://127.0.0.1:${process.env.BACKEND_PORT || 3100}`,
         changeOrigin: true,
       },
       '/openclaw': {
-        target: `http://localhost:${process.env.BACKEND_PORT || 3100}`,
+        target: `http://127.0.0.1:${process.env.BACKEND_PORT || 3100}`,
         changeOrigin: true,
       },
     },

@@ -31,6 +31,8 @@ yarn-error.log*
 .clawui/
 .clawui_dev/
 .clawui_release/
+.clawui_logs/
+.clawui_pids/
 openclaw-chat-gateway/
 openclaw-chat-gateway.zip
 /tmp/

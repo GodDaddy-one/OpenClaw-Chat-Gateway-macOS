@@ -166,8 +166,8 @@ async function getConnection(sessionId: string): Promise<OpenClawClient> {
     token: config.token,
     password: config.password,
   });
-  client.on('error', (err) => {
-    console.error(`[OpenClawClient Error for session ${sessionId}]`, err.message);
+  client.on('error', (err: any) => {
+    console.error(`[OpenClawClient Error for session ${sessionId}]`, err?.message || String(err));
   });
 
   await client.connect();
@@ -300,7 +300,7 @@ app.post('/api/config/test', async (req, res) => {
   try {
     console.log('[API] /api/config/test - Creating client');
     const client = new OpenClawClient({ gatewayUrl, token, password });
-    client.on('error', (err) => { console.error('[API] Client error:', err); });
+    client.on('error', (err: any) => { console.error('[API] Client error:', err); });
     
     // Attempt to connect and authenticate
     console.log('[API] /api/config/test - Connecting client');

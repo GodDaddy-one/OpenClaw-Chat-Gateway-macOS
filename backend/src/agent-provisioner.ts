@@ -586,11 +586,12 @@ export class AgentProvisioner {
         existing.workspace = workspaceDir;
         changed = true;
       }
-      if (model && existing.model !== model) {
-        existing.model = model;
-        changed = true;
-      } else if (!model && existing.model) {
-        delete existing.model;
+      if (model !== undefined && existing.model !== model) {
+        if (model) {
+          existing.model = model;
+        } else {
+          delete existing.model;
+        }
         changed = true;
       }
       if (changed) {

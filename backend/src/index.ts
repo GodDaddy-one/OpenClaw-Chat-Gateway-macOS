@@ -12,6 +12,7 @@ import SessionManager from './session-manager';
 import ConfigManager from './config-manager';
 import DB from './db';
 import AgentProvisioner from './agent-provisioner';
+import { TelegramRuntime } from './telegram-runtime';
 import { exec } from 'child_process';
 import util from 'util';
 import net from 'net';
@@ -68,6 +69,7 @@ const db = new DB();
 const configManager = new ConfigManager();
 const sessionManager = new SessionManager(db);
 const agentProvisioner = new AgentProvisioner();
+const telegramRuntime = new TelegramRuntime({ db, sessionManager, getConnection });
 
 // Ensure main agent workspace is registered in openclaw.json at startup
 const mainRegistered = agentProvisioner.ensureMainAgent();
@@ -188,6 +190,10 @@ app.get('/health', (_req, res) => {
     connections: connections.size,
   });
 });
+
+setTimeout(() => {
+  try { telegramRuntime.syncAll(); } catch (err) { console.error('[TelegramRuntime] initial sync failed', err); }
+}, 1000);
 
 // API Routes
 app.get('/api/system/check-update', async (_req, res) => {
@@ -829,6 +835,7 @@ app.delete('/api/characters/:id', async (req, res) => {
     // Clear telegram attachment config for this agent
     if (character.agentId) {
       db.setConfig(`telegram:${character.agentId}`, JSON.stringify({ enabled: false, botToken: '', botUsername: '', allowFrom: '', webhookUrl: '', webhookPath: '' }));
+      telegramRuntime.syncAll();
     }
 
     // Deprovision agent: remove from OpenClaw config + delete workspace & state dirs
@@ -954,6 +961,7 @@ app.put('/api/sessions/:id', async (req, res) => {
       webhookPath: telegramWebhookPath !== undefined ? (telegramWebhookPath || '') : (existingTelegram.webhookPath || ''),
       botToken: clearTelegramToken ? '' : (telegramBotToken !== undefined && telegramBotToken !== '' ? telegramBotToken : (existingTelegram.botToken || ''))
     }));
+    telegramRuntime.syncAll();
   }
 
   res.json({ success: true, session: updated });
@@ -996,6 +1004,7 @@ app.delete('/api/sessions/:id/telegram', (req, res) => {
   }
   const agentId = session.agentId;
   db.setConfig(`telegram:${agentId}`, JSON.stringify({ enabled: false, botToken: '', botUsername: '', allowFrom: '', webhookUrl: '', webhookPath: '' }));
+  telegramRuntime.syncAll();
   return res.json({ success: true, message: 'Telegram Bot 已解绑' });
 });
 

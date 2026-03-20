@@ -10,6 +10,10 @@ export interface OpenClawConfig {
 
 type AgentJsonResult = {
   payloads?: Array<{ text?: string | null; mediaUrl?: string | null }>;
+  result?: {
+    payloads?: Array<{ text?: string | null; mediaUrl?: string | null }>;
+    meta?: Record<string, unknown>;
+  };
   meta?: Record<string, unknown>;
 };
 
@@ -69,7 +73,8 @@ export class OpenClawClient extends EventEmitter {
 
   private parseAgentText(stdout: string): string {
     const parsed = this.extractJsonObject(stdout) as AgentJsonResult;
-    const parts = (parsed.payloads ?? [])
+    const payloads = parsed.result?.payloads ?? parsed.payloads ?? [];
+    const parts = payloads
       .map((entry) => (entry?.text ?? '').trim())
       .filter(Boolean);
     return parts.join('\n\n').trim();

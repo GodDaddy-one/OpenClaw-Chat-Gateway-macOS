@@ -219,6 +219,7 @@ export default function Sidebar({
         setTelegramTestMessage('连接成功，Bot 配置可用。');
         setNewSessionData(prev => ({
           ...prev,
+          telegramBotUsername: prev.telegramBotUsername || data?.bot?.username || '',
           telegramWebhookPath: prev.telegramWebhookPath || '/telegram/webhook',
           telegramHasToken: true,
           telegramClearRequested: false
@@ -291,6 +292,17 @@ export default function Sidebar({
         if (data.success) {
           setIsModalOpen(false);
           setSubmitError(null);
+          setViewingSession((prev: any) => prev && editingSessionId && prev.id === editingSessionId ? {
+            ...prev,
+            name: newSessionData.name,
+            model: newSessionData.model,
+            telegramEnabled: newSessionData.telegramEnabled,
+            telegramBotUsername: newSessionData.telegramBotUsername,
+            telegramAllowFrom: newSessionData.telegramAllowFrom,
+            telegramWebhookUrl: newSessionData.telegramWebhookUrl,
+            telegramWebhookPath: newSessionData.telegramWebhookPath,
+            telegramHasToken: newSessionData.telegramHasToken || prev.telegramHasToken
+          } : prev);
           setNewSessionData({ id: '', name: '', model: '', soulContent: '', userContent: '', agentsContent: '', toolsContent: '', heartbeatContent: '', identityContent: '', roleCore: '', personalityValues: '', communicationStyle: '', capabilityScope: '', telegramEnabled: false, telegramBotToken: '', telegramBotUsername: '', telegramAllowFrom: '', telegramWebhookUrl: '', telegramWebhookPath: '', telegramHasToken: false, showTelegramToken: false, telegramClearRequested: false });
           await reloadSessions();
           if (modalMode === 'create' && data.session?.id) {
@@ -392,7 +404,7 @@ export default function Sidebar({
             telegramBotUsername: configs.telegramBotUsername || '',
             telegramAllowFrom: configs.telegramAllowFrom || '',
             telegramWebhookUrl: configs.telegramWebhookUrl || '',
-            telegramWebhookPath: configs.telegramWebhookPath || '/telegram/webhook',
+            telegramWebhookPath: configs.telegramWebhookPath || '',
             telegramHasToken: !!configs.telegramHasToken,
             showTelegramToken: false,
             telegramClearRequested: false,
@@ -438,6 +450,9 @@ export default function Sidebar({
         <div className="flex flex-col items-start gap-1.5">
           <div className={`text-[15px] truncate w-full text-black flex-1 min-w-0 ${activeSessionId === s.id ? 'font-bold' : ''}`}>
             {s.name || `智能体 ${s.id}`}
+            {(s as any).telegramEnabled && (
+              <span className="ml-2 px-1.5 py-0.5 bg-blue-50 text-blue-600 text-xs rounded-full">Telegram</span>
+            )}
           </div>
           {(s as any).model && (
             <div className="px-2.5 py-0.5 rounded-full text-[11px] font-medium border truncate flex-shrink-0 bg-blue-50 text-blue-600 border-blue-200">

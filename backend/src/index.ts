@@ -192,7 +192,7 @@ app.get('/health', (_req, res) => {
 // API Routes
 app.get('/api/system/check-update', async (_req, res) => {
   try {
-    const response = await axios.get('https://api.github.com/repos/liandu2024/OpenClaw-Chat-Gateway/releases/latest', {
+    const response = await axios.get('https://api.github.com/repos/GodDaddy-one/OpenClaw-Chat-Gateway-macOS/releases/latest', {
       timeout: 10000,
       headers: {
         'Accept': 'application/vnd.github.v3+json',
@@ -815,7 +815,21 @@ app.delete('/api/characters/:id', async (req, res) => {
       return res.status(404).json({ success: false, error: 'Character not found' });
     }
 
+    if (character.agentId === 'main') {
+      return res.status(400).json({ success: false, error: 'Cannot delete the main agent character' });
+    }
+
     db.deleteCharacter(req.params.id);
+
+    // Remove any sessions still pointing at this agent to avoid orphan session records
+    for (const session of sessionManager.getAllSessions().filter(s => s.agentId === character.agentId)) {
+      sessionManager.deleteSession(session.id);
+    }
+
+    // Clear telegram attachment config for this agent
+    if (character.agentId) {
+      db.setConfig(`telegram:${character.agentId}`, JSON.stringify({ enabled: false, botToken: '', botUsername: '', allowFrom: '', webhookUrl: '', webhookPath: '' }));
+    }
 
     // Deprovision agent: remove from OpenClaw config + delete workspace & state dirs
     if (character.agentId && character.agentId !== 'main') {
@@ -850,16 +864,22 @@ app.put('/api/characters/:agentId/user-md', (req, res) => {
 app.get('/api/sessions', (_req, res) => {
   const sessions = sessionManager.getAllSessions();
   const sessionsWithModel = sessions.map(session => {
+    const telegramConfig = (() => {
+      try { return JSON.parse(db.getConfig(`telegram:${session.agentId}`) || '{}'); } catch { return {}; }
+    })();
     return {
       ...session,
-      model: agentProvisioner.readAgentModel(session.agentId) || ''
+      model: agentProvisioner.readAgentModel(session.agentId) || '',
+      telegramEnabled: !!telegramConfig.enabled,
+      telegramBotUsername: telegramConfig.botUsername || '',
+      telegramHasToken: !!telegramConfig.botToken
     };
   });
   res.json(sessionsWithModel);
 });
 
 app.post('/api/sessions', async (req, res) => {
-  const { id, name, soulContent, userContent, agentsContent, toolsContent, heartbeatContent, identityContent, model } = req.body;
+  const { id, name, soulContent, userContent, agentsContent, toolsContent, heartbeatContent, identityContent, model, telegramEnabled, telegramBotToken, telegramBotUsername, telegramAllowFrom, telegramWebhookUrl, telegramWebhookPath } = req.body;
   const prompt = soulContent;
   
   if (id && sessionManager.getSession(id)) {
@@ -886,11 +906,20 @@ app.post('/api/sessions', async (req, res) => {
   sessionManager.updateSession(newSession.id, { agentId });
   const finalSession = sessionManager.getSession(newSession.id);
 
+  db.setConfig(`telegram:${agentId}`, JSON.stringify({
+    enabled: !!telegramEnabled,
+    botToken: telegramBotToken || '',
+    botUsername: telegramBotUsername || '',
+    allowFrom: telegramAllowFrom || '',
+    webhookUrl: telegramWebhookUrl || '',
+    webhookPath: telegramWebhookPath || ''
+  }));
+
   res.json({ success: true, session: finalSession });
 });
 
 app.put('/api/sessions/:id', async (req, res) => {
-  const { name, soulContent, userContent, agentsContent, toolsContent, heartbeatContent, identityContent, model } = req.body;
+  const { name, soulContent, userContent, agentsContent, toolsContent, heartbeatContent, identityContent, model, telegramEnabled, telegramBotToken, telegramBotUsername, telegramAllowFrom, telegramWebhookUrl, telegramWebhookPath, clearTelegramToken } = req.body;
   const prompt = soulContent;
   const session = sessionManager.getSession(req.params.id);
   
@@ -913,6 +942,18 @@ app.put('/api/sessions/:id', async (req, res) => {
     if (modelChanged) {
       // Gateway auto-reloads config
     }
+
+    const existingTelegram = (() => {
+      try { return JSON.parse(db.getConfig(`telegram:${session.agentId}`) || '{}'); } catch { return {}; }
+    })();
+    db.setConfig(`telegram:${session.agentId}`, JSON.stringify({
+      enabled: telegramEnabled !== undefined ? !!telegramEnabled : !!existingTelegram.enabled,
+      botUsername: telegramBotUsername !== undefined ? (telegramBotUsername || '') : (existingTelegram.botUsername || ''),
+      allowFrom: telegramAllowFrom !== undefined ? (telegramAllowFrom || '') : (existingTelegram.allowFrom || ''),
+      webhookUrl: telegramWebhookUrl !== undefined ? (telegramWebhookUrl || '') : (existingTelegram.webhookUrl || ''),
+      webhookPath: telegramWebhookPath !== undefined ? (telegramWebhookPath || '') : (existingTelegram.webhookPath || ''),
+      botToken: clearTelegramToken ? '' : (telegramBotToken !== undefined && telegramBotToken !== '' ? telegramBotToken : (existingTelegram.botToken || ''))
+    }));
   }
 
   res.json({ success: true, session: updated });
@@ -932,6 +973,10 @@ app.delete('/api/sessions/:id', async (req, res) => {
   const success = sessionManager.deleteSession(req.params.id);
   
   if (success) {
+    db.setConfig(`telegram:${agentId}`, JSON.stringify({ enabled: false, botToken: '', botUsername: '', allowFrom: '', webhookUrl: '', webhookPath: '' }));
+    for (const character of db.getCharacters().filter(c => c.agentId === agentId)) {
+      db.deleteCharacter(character.id);
+    }
     if (agentId && agentId !== 'main') {
       const configChanged = await agentProvisioner.deprovision(agentId);
       if (configChanged) {
@@ -944,6 +989,16 @@ app.delete('/api/sessions/:id', async (req, res) => {
   }
 });
 
+app.delete('/api/sessions/:id/telegram', (req, res) => {
+  const session = sessionManager.getSession(req.params.id);
+  if (!session) {
+    return res.status(404).json({ success: false, error: 'Session not found' });
+  }
+  const agentId = session.agentId;
+  db.setConfig(`telegram:${agentId}`, JSON.stringify({ enabled: false, botToken: '', botUsername: '', allowFrom: '', webhookUrl: '', webhookPath: '' }));
+  return res.json({ success: true, message: 'Telegram Bot 已解绑' });
+});
+
 // Endpoint to fetch all configuring MD files for a given session's agent
 app.get('/api/sessions/:id/configs', (req, res) => {
   const session = sessionManager.getSession(req.params.id);
@@ -952,6 +1007,9 @@ app.get('/api/sessions/:id/configs', (req, res) => {
   }
   
   const agentId = session.agentId;
+  const telegramConfig = (() => {
+    try { return JSON.parse(db.getConfig(`telegram:${agentId}`) || '{}'); } catch { return {}; }
+  })();
   res.json({
     success: true,
     configs: {
@@ -961,7 +1019,13 @@ app.get('/api/sessions/:id/configs', (req, res) => {
       toolsContent: agentProvisioner.readAgentFile(agentId, 'TOOLS.md', ''),
       heartbeatContent: agentProvisioner.readAgentFile(agentId, 'HEARTBEAT.md', ''),
       identityContent: agentProvisioner.readAgentFile(agentId, 'IDENTITY.md', ''),
-      model: agentProvisioner.readAgentModel(agentId)
+      model: agentProvisioner.readAgentModel(agentId),
+      telegramEnabled: !!telegramConfig.enabled,
+      telegramBotUsername: telegramConfig.botUsername || '',
+      telegramAllowFrom: telegramConfig.allowFrom || '',
+      telegramWebhookUrl: telegramConfig.webhookUrl || '',
+      telegramWebhookPath: telegramConfig.webhookPath || '',
+      telegramHasToken: !!telegramConfig.botToken
     }
   });
 });
@@ -978,6 +1042,44 @@ app.post('/api/sessions/reorder', (req, res) => {
 app.get('/api/history/:sessionId', (req, res) => {
   const rows = db.getMessages(req.params.sessionId, 200).reverse();
   res.json({ success: true, messages: rows });
+});
+
+app.post('/api/telegram/test', async (req, res) => {
+  try {
+    const { token } = req.body || {};
+    const cleanToken = String(token || '').trim();
+    if (!cleanToken) {
+      return res.status(400).json({ success: false, error: '缺少 Bot Token' });
+    }
+    if (!/^\d+:[A-Za-z0-9_-]{20,}$/.test(cleanToken)) {
+      return res.status(400).json({ success: false, error: 'Bot Token 格式不正确' });
+    }
+
+    const url = `https://api.telegram.org/bot${cleanToken}/getMe`;
+    const response = await axios.get(url, {
+      timeout: 15000,
+      validateStatus: () => true,
+      headers: { 'User-Agent': 'OpenClaw-Chat-Gateway-ClawUI' }
+    });
+    const data: any = response.data || {};
+
+    if (response.status !== 200 || !data?.ok) {
+      return res.status(400).json({
+        success: false,
+        error: data?.description || `Telegram API 错误（HTTP ${response.status}）`,
+        debug: { status: response.status, data }
+      });
+    }
+
+    return res.json({
+      success: true,
+      message: `连接成功：@${data?.result?.username || 'unknown_bot'}`,
+      bot: data?.result || null
+    });
+  } catch (err: any) {
+    const msg = err?.response?.data?.description || err?.message || '测试失败';
+    return res.status(500).json({ success: false, error: msg });
+  }
 });
 
 app.delete('/api/messages/:id', (req, res) => {

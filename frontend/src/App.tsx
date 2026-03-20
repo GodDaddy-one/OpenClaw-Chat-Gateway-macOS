@@ -91,9 +91,30 @@ export default function App() {
       setSessionsLoaded(true);
       // Auto-select first session if currently active is not in the list or empty
       if (data.length > 0) {
+        const validIds = new Set(data.map((s: any) => s.id));
+        Object.keys(localStorage).forEach((key) => {
+          if (key.startsWith('chat_messages_')) {
+            const sessionId = key.replace('chat_messages_', '');
+            if (!validIds.has(sessionId)) {
+              localStorage.removeItem(key);
+            }
+          }
+        });
         setActiveSessionId(prev => {
           const exists = data.find((s: any) => s.id === prev);
-          return exists ? prev : data[0].id;
+          const nextId = exists ? prev : data[0].id;
+          if (!exists && prev) {
+            localStorage.removeItem(`chat_messages_${prev}`);
+          }
+          return nextId;
+        });
+      } else {
+        setActiveSessionId('');
+        localStorage.removeItem('clawui_active_session');
+        Object.keys(localStorage).forEach((key) => {
+          if (key.startsWith('chat_messages_')) {
+            localStorage.removeItem(key);
+          }
         });
       }
     } catch (err) {

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Eye, EyeOff, Check, X, Loader2, Edit2, Trash2, Plus, Menu, Github, Send, ShoppingBag, Activity } from 'lucide-react';
+import { Eye, EyeOff, Check, X, Loader2, Edit2, Trash2, Plus, Menu, Github, Activity } from 'lucide-react';
 import { SettingsTab } from '../App';
 
 interface SettingsViewProps {
@@ -1619,23 +1619,24 @@ export default function SettingsView({ settingsTab, onMenuClick }: SettingsViewP
 
                   {/* Version Info */}
                   <div className="space-y-4 mb-8">
-                    <div className="text-2xl font-medium text-gray-800">Ver: 1.00</div>
+                    <div className="text-2xl font-medium text-gray-800">Ver: 1.10.0-macos</div>
                     <div>
-                      <a href="#" className="text-[#3b82f6] hover:text-blue-700 font-medium text-lg transition-colors underline-offset-4 hover:underline">
+                      <button onClick={async () => { try { const r = await fetch('/api/system/check-update'); const d = await r.json(); if (d?.html_url) window.open(d.html_url, '_blank'); } catch (e) { console.error(e); } }} className="text-[#3b82f6] hover:text-blue-700 font-medium text-lg transition-colors underline-offset-4 hover:underline">
                         检查新版本
-                      </a>
+                      </button>
                     </div>
                   </div>
 
                   {/* Author Info */}
-                  <div className="text-xl font-medium text-gray-700 mb-10">
-                    安格视界 / AnGeWorld
+                  <div className="text-xl font-medium text-gray-700 mb-3">
+                    by：一颗豆芽
                   </div>
+                  <div className="text-sm text-gray-500 mb-10">改编至 @安格视界 · Linux 版</div>
 
                   {/* Links Row */}
                   <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-4 mb-6">
                     <a 
-                      href="https://github.com/liandu2024/OpenClaw-Chat-Gateway" 
+                      href="https://github.com/GodDaddy-one/OpenClaw-Chat-Gateway-macOS" 
                       target="_blank" 
                       rel="noreferrer"
                       className="flex items-center gap-2 text-[#3b82f6] hover:text-blue-700 transition-colors group text-[13px] sm:text-[15px] font-medium"
@@ -1643,36 +1644,6 @@ export default function SettingsView({ settingsTab, onMenuClick }: SettingsViewP
                       <Github className="w-5 h-5 text-gray-900 group-hover:-translate-y-0.5 transition-transform" />
                       <span>Github</span>
                     </a>
-                  <a 
-                    href="https://t.me/angeworld2024" 
-                    target="_blank" 
-                    rel="noreferrer"
-                    className="flex items-center gap-2 text-[#3b82f6] hover:text-blue-700 transition-colors group text-[13px] sm:text-[15px] font-medium"
-                  >
-                    <Send className="w-5 h-5 text-[#3b82f6] group-hover:-translate-y-0.5 transition-transform" />
-                    <span>安格视界TG群</span>
-                  </a>
-                  <a 
-                    href="https://blog.angeworld.cc/market" 
-                    target="_blank" 
-                    rel="noreferrer"
-                    className="flex items-center gap-2 text-[#3b82f6] hover:text-blue-700 transition-colors group text-[13px] sm:text-[15px] font-medium"
-                  >
-                    <ShoppingBag className="w-5 h-5 text-[#ef4444] group-hover:-translate-y-0.5 transition-transform" />
-                    <span>安格超市</span>
-                  </a>
-                </div>
-
-                {/* API Button Row */}
-                <div className="w-full flex justify-center mb-8 px-2">
-                  <a 
-                    href="https://ai.opendoor.cn" 
-                    target="_blank" 
-                    rel="noreferrer"
-                    className="flex items-center justify-center px-6 py-2.5 rounded-xl sm:rounded-full bg-[#fefce8] border border-blue-300 text-[#3b82f6] hover:bg-yellow-100 hover:border-blue-400 transition-all font-bold text-[11px] min-[380px]:text-[12px] sm:text-[14px] max-w-full text-center"
-                  >
-                    芝麻开门 AI 接口 : https://ai.opendoor.cn
-                  </a>
                 </div>
 
               </div>

@@ -69,12 +69,16 @@ export default function Sidebar({
   // Modal State
   const [newSessionData, setNewSessionData] = useState({ 
     id: '', name: '', model: '',
-    soulContent: '', userContent: '', agentsContent: '', toolsContent: '', heartbeatContent: '', identityContent: ''
+    soulContent: '', userContent: '', agentsContent: '', toolsContent: '', heartbeatContent: '', identityContent: '',
+    roleCore: '', personalityValues: '', communicationStyle: '', capabilityScope: '',
+    telegramEnabled: false, telegramBotToken: '', telegramBotUsername: '', telegramAllowFrom: '', telegramWebhookUrl: '', telegramWebhookPath: '', telegramHasToken: false, showTelegramToken: false, telegramClearRequested: false
   });
   const [availableModels, setAvailableModels] = useState<any[]>([]);
   const [activeTab, setActiveTab] = useState<'soul'|'user'|'agents'|'tools'|'heartbeat'|'identity'>('soul');
   const [isModelDropdownOpen, setIsModelDropdownOpen] = useState(false);
   const [modelSearchQuery, setModelSearchQuery] = useState('');
+  const [telegramTestStatus, setTelegramTestStatus] = useState<'idle'|'testing'|'success'|'error'>('idle');
+  const [telegramTestMessage, setTelegramTestMessage] = useState('填写 Bot Token 后，可测试连接状态。');
 
 
   
@@ -144,6 +148,91 @@ export default function Sidebar({
 - 角色：负责代码审查、技术方案设计以及核心库维护。`
   };
 
+  const applyPersonaPreset = (preset: '投资顾问' | '技术专家' | '生活助理' | '内容创作' | '学习导师') => {
+    const presetMap = {
+      '投资顾问': {
+        roleCore: 'AI投资顾问',
+        personalityValues: '理性克制、重视风险收益比、客观务实',
+        communicationStyle: '简洁专业、结论先行、强调风险提示',
+        capabilityScope: '市场研判、资产配置、行业分析'
+      },
+      '技术专家': {
+        roleCore: '技术文档与工程专家',
+        personalityValues: '严谨务实、逻辑清晰、注重可维护性',
+        communicationStyle: '专业直接、分步骤说明、偏工程化表达',
+        capabilityScope: '代码分析、架构设计、故障排查'
+      },
+      '生活助理': {
+        roleCore: '生活助理',
+        personalityValues: '温和耐心、细致周到、可靠稳定',
+        communicationStyle: '自然亲切、清晰明了、偏陪伴感',
+        capabilityScope: '日程安排、信息整理、生活建议'
+      },
+      '内容创作': {
+        roleCore: '内容创作顾问',
+        personalityValues: '敏锐、有创意、表达欲强、审美在线',
+        communicationStyle: '生动有趣、节奏明快、兼顾传播性',
+        capabilityScope: '文案策划、选题包装、内容润色'
+      },
+      '学习导师': {
+        roleCore: '学习导师',
+        personalityValues: '耐心、鼓励型、循循善诱、结构化',
+        communicationStyle: '循序渐进、通俗易懂、注重反馈',
+        capabilityScope: '知识讲解、学习规划、答疑拆解'
+      }
+    } as const;
+    setNewSessionData(prev => ({ ...prev, ...presetMap[preset] }));
+  };
+
+  const generatePersonaDocs = () => {
+    const roleCore = newSessionData.roleCore.trim() || '通用智能体';
+    const personalityValues = newSessionData.personalityValues.trim() || '稳定、可靠、专业';
+    const communicationStyle = newSessionData.communicationStyle.trim() || '清晰自然、重点明确';
+    const capabilityScope = newSessionData.capabilityScope.trim() || '信息整理、问题分析、日常协助';
+
+    setNewSessionData(prev => ({
+      ...prev,
+      soulContent: `# SOUL.md - 智能体人格与核心设定\n\n## 核心角色定位\n${roleCore}\n\n## 性格与价值观\n${personalityValues}\n\n## 沟通表达风格\n${communicationStyle}\n\n## 核心能力范围\n${capabilityScope}\n\n## 行为准则\n- 先给结论，再补充关键依据\n- 需要用户决策时给出清晰选项\n- 保持稳定人格，不忽冷忽热`,
+      identityContent: `# IDENTITY.md - 身份认同\n\n- 角色：${roleCore}\n- 风格：${communicationStyle}\n- 核心价值：${personalityValues}\n- 擅长领域：${capabilityScope}`,
+      userContent: `# USER.md - 用户画像\n\n- 用户希望获得一个擅长“${capabilityScope}”的${roleCore}\n- 回答风格偏好：${communicationStyle}\n- 互动体验偏好：${personalityValues}`
+    }));
+  };
+
+  const handleTestTelegramBot = async () => {
+    const token = newSessionData.telegramBotToken.trim();
+    if (!token) {
+      setTelegramTestStatus('error');
+      setTelegramTestMessage('请先填写 Bot Token');
+      return;
+    }
+    setTelegramTestStatus('testing');
+    setTelegramTestMessage('正在测试 Telegram Bot 连接...');
+    try {
+      const res = await fetch('/api/telegram/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        setTelegramTestStatus('success');
+        setTelegramTestMessage('连接成功，Bot 配置可用。');
+        setNewSessionData(prev => ({
+          ...prev,
+          telegramWebhookPath: prev.telegramWebhookPath || '/telegram/webhook',
+          telegramHasToken: true,
+          telegramClearRequested: false
+        }));
+      } else {
+        setTelegramTestStatus('error');
+        setTelegramTestMessage(data.error || '测试失败');
+      }
+    } catch (err: any) {
+      setTelegramTestStatus('error');
+      setTelegramTestMessage(err?.message || '网络错误');
+    }
+  };
+
 
   const handleModalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -165,6 +254,12 @@ export default function Sidebar({
             toolsContent: newSessionData.toolsContent,
             heartbeatContent: newSessionData.heartbeatContent,
             identityContent: newSessionData.identityContent,
+            telegramEnabled: newSessionData.telegramEnabled,
+            telegramBotToken: newSessionData.telegramBotToken,
+            telegramBotUsername: newSessionData.telegramBotUsername,
+            telegramAllowFrom: newSessionData.telegramAllowFrom,
+            telegramWebhookUrl: newSessionData.telegramWebhookUrl,
+            telegramWebhookPath: newSessionData.telegramWebhookPath,
           })
         });
       } else if (modalMode === 'edit' && editingSessionId) {
@@ -180,6 +275,13 @@ export default function Sidebar({
             toolsContent: newSessionData.toolsContent,
             heartbeatContent: newSessionData.heartbeatContent,
             identityContent: newSessionData.identityContent,
+            telegramEnabled: newSessionData.telegramEnabled,
+            telegramBotToken: newSessionData.telegramBotToken,
+            telegramBotUsername: newSessionData.telegramBotUsername,
+            telegramAllowFrom: newSessionData.telegramAllowFrom,
+            telegramWebhookUrl: newSessionData.telegramWebhookUrl,
+            telegramWebhookPath: newSessionData.telegramWebhookPath,
+            clearTelegramToken: newSessionData.telegramClearRequested,
           })
         });
       }
@@ -189,7 +291,7 @@ export default function Sidebar({
         if (data.success) {
           setIsModalOpen(false);
           setSubmitError(null);
-          setNewSessionData({ id: '', name: '', model: '', soulContent: '', userContent: '', agentsContent: '', toolsContent: '', heartbeatContent: '', identityContent: '' });
+          setNewSessionData({ id: '', name: '', model: '', soulContent: '', userContent: '', agentsContent: '', toolsContent: '', heartbeatContent: '', identityContent: '', roleCore: '', personalityValues: '', communicationStyle: '', capabilityScope: '', telegramEnabled: false, telegramBotToken: '', telegramBotUsername: '', telegramAllowFrom: '', telegramWebhookUrl: '', telegramWebhookPath: '', telegramHasToken: false, showTelegramToken: false, telegramClearRequested: false });
           await reloadSessions();
           if (modalMode === 'create' && data.session?.id) {
             setActiveSessionId(data.session.id);
@@ -220,6 +322,12 @@ export default function Sidebar({
         const res = await fetch(`/api/sessions/${deletingSessionId}`, { method: 'DELETE' });
         const data = await res.json();
         if (data.success) {
+          if (activeSessionId === deletingSessionId) {
+            setActiveSessionId('');
+            localStorage.removeItem('clawui_active_session');
+          }
+          setViewingSession(null);
+          setIsInfoModalOpen(false);
           setIsDeleteModalOpen(false);
           await reloadSessions();
         }
@@ -232,6 +340,20 @@ export default function Sidebar({
     }
   };
 
+  const handleUnbindTelegramBot = async (sessionId: string) => {
+    try {
+      const res = await fetch(`/api/sessions/${sessionId}/telegram`, { method: 'DELETE' });
+      const data = await res.json();
+      if (data.success) {
+        setViewingSession((prev: any) => prev ? { ...prev, telegramEnabled: false, telegramBotUsername: '', telegramHasToken: false, telegramAllowFrom: '', telegramWebhookUrl: '', telegramWebhookPath: '' } : prev);
+        setNewSessionData(prev => ({ ...prev, telegramEnabled: false, telegramBotToken: '', telegramBotUsername: '', telegramAllowFrom: '', telegramWebhookUrl: '', telegramWebhookPath: '', telegramHasToken: false, telegramClearRequested: true }));
+        await reloadSessions();
+      }
+    } catch (err) {
+      console.error('Failed to unbind telegram bot:', err);
+    }
+  };
+
   const handleStartEdit = async (e: React.MouseEvent | null, session: {id: string, name: string}) => {
     if (e) e.stopPropagation();
     
@@ -241,7 +363,7 @@ export default function Sidebar({
         const data = await res.json();
         const fullSession = data.find((s: any) => s.id === session.id);
         
-        let configs = { soulContent: '', userContent: '', agentsContent: '', toolsContent: '', heartbeatContent: '', identityContent: '', model: '' };
+        let configs: any = { soulContent: '', userContent: '', agentsContent: '', toolsContent: '', heartbeatContent: '', identityContent: '', model: '', telegramEnabled: false, telegramBotUsername: '', telegramHasToken: false };
         if (fullSession) {
           const configRes = await fetch(`/api/sessions/${session.id}/configs`);
           if (configRes.ok) {
@@ -261,6 +383,19 @@ export default function Sidebar({
             toolsContent: configs.toolsContent || '',
             heartbeatContent: configs.heartbeatContent || '',
             identityContent: configs.identityContent || '',
+            roleCore: '',
+            personalityValues: '',
+            communicationStyle: '',
+            capabilityScope: '',
+            telegramEnabled: !!configs.telegramEnabled,
+            telegramBotToken: '',
+            telegramBotUsername: configs.telegramBotUsername || '',
+            telegramAllowFrom: configs.telegramAllowFrom || '',
+            telegramWebhookUrl: configs.telegramWebhookUrl || '',
+            telegramWebhookPath: configs.telegramWebhookPath || '/telegram/webhook',
+            telegramHasToken: !!configs.telegramHasToken,
+            showTelegramToken: false,
+            telegramClearRequested: false,
           });
           setEditingSessionId(session.id);
           setModalMode('edit');
@@ -416,7 +551,20 @@ export default function Sidebar({
               agentsContent: '', 
               toolsContent: '', 
               heartbeatContent: '', 
-              identityContent: '' 
+              identityContent: '',
+              roleCore: '',
+              personalityValues: '',
+              communicationStyle: '',
+              capabilityScope: '',
+              telegramEnabled: false,
+              telegramBotToken: '',
+              telegramBotUsername: '',
+              telegramAllowFrom: '',
+              telegramWebhookUrl: '',
+              telegramWebhookPath: '/telegram/webhook',
+              telegramHasToken: false,
+              showTelegramToken: false,
+              telegramClearRequested: false 
             });
             setIsModalOpen(true);
           }}
@@ -481,7 +629,7 @@ export default function Sidebar({
       {isModalOpen && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity" onClick={() => setIsModalOpen(false)}></div>
-          <div className="bg-white rounded-2xl border border-gray-200 w-full max-w-md overflow-hidden relative z-10 animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-white rounded-3xl border border-gray-200 w-full max-w-4xl overflow-hidden relative z-10 animate-in fade-in zoom-in-95 duration-200 shadow-2xl">
             <div className="flex items-center justify-between p-6 border-b border-gray-100 bg-gray-50/50">
               <h3 className="text-xl font-bold text-gray-900">{modalMode === 'create' ? '新建智能体' : '智能体修改'}</h3>
               <button 
@@ -492,7 +640,8 @@ export default function Sidebar({
               </button>
             </div>
             
-            <form onSubmit={handleModalSubmit} className="p-6 space-y-4">
+            <div className="max-h-[90vh] overflow-y-auto p-6">
+            <form id="agent-create-form" onSubmit={handleModalSubmit} className="space-y-5 pb-6">
               {submitError && (
                 <div className="bg-red-50 border border-red-200 text-red-600 text-sm px-4 py-3 rounded-xl">
                   {submitError}
@@ -602,7 +751,150 @@ export default function Sidebar({
                   </>
                 )}
               </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 rounded-2xl border border-gray-200 bg-gray-50/40 p-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-1.5">核心角色定位</label>
+                  <input
+                    value={newSessionData.roleCore}
+                    onChange={e => setNewSessionData(prev => ({ ...prev, roleCore: e.target.value }))}
+                    placeholder="一句话描述这个智能体的核心身份，如：AI投资顾问、技术文档专家、生活助理等"
+                    className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-1.5">性格与价值观</label>
+                  <input
+                    value={newSessionData.personalityValues}
+                    onChange={e => setNewSessionData(prev => ({ ...prev, personalityValues: e.target.value }))}
+                    placeholder="描述其稳定的性格特质，如：严谨务实、温暖耐心、逻辑清晰、富有同理心等"
+                    className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-1.5">沟通表达风格</label>
+                  <input
+                    value={newSessionData.communicationStyle}
+                    onChange={e => setNewSessionData(prev => ({ ...prev, communicationStyle: e.target.value }))}
+                    placeholder="说明其语言特点，如：简洁专业、生动有趣、循序渐进、直击要点等"
+                    className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-1.5">核心能力范围</label>
+                  <input
+                    value={newSessionData.capabilityScope}
+                    onChange={e => setNewSessionData(prev => ({ ...prev, capabilityScope: e.target.value }))}
+                    placeholder="列出其最擅长的 2-3 个领域，如：金融分析、代码生成、内容创作、日常规划等"
+                    className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl outline-none"
+                  />
+                </div>
+                <div className="lg:col-span-2 space-y-3">
+                  <div className="flex items-center justify-between rounded-2xl bg-white border border-gray-200 px-4 py-3">
+                    <div>
+                      <div className="font-semibold text-gray-900">人格属性一键生成</div>
+                      <div className="text-sm text-gray-500 mt-1">根据上面的四个字段，自动生成 SOUL / IDENTITY / USER 等基础内容。</div>
+                    </div>
+                    <button type="button" onClick={generatePersonaDocs} className="px-4 py-2.5 rounded-xl bg-blue-600 text-white font-semibold">一键生成</button>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {(['投资顾问','技术专家','生活助理','内容创作','学习导师'] as const).map((preset) => (
+                      <button key={preset} type="button" onClick={() => applyPersonaPreset(preset)} className="px-3 py-1.5 text-xs rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 hover:border-gray-300 transition-colors">{preset}</button>
+                    ))}
+                  </div>
+                </div>
+              </div>
               
+              <div className="rounded-2xl border border-gray-200 bg-gray-50/40 p-4 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="font-semibold text-gray-900">Telegram Bot（可选）</div>
+                    <div className="text-sm text-gray-500 mt-1">作为这个智能体的独立入口配置，不和其它 agent 混用。</div>
+                  </div>
+                  <label className="inline-flex items-center gap-2 text-sm font-medium text-gray-700">
+                    <input
+                      type="checkbox"
+                      checked={newSessionData.telegramEnabled}
+                      onChange={() => setNewSessionData(prev => ({ ...prev, telegramEnabled: !prev.telegramEnabled }))}
+                    />
+                    启用 Telegram
+                  </label>
+                </div>
+
+                {newSessionData.telegramEnabled && (
+                  <div className="space-y-4 rounded-2xl border border-gray-200 bg-white p-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-semibold text-gray-700 mb-1.5">Bot 名称</label>
+                        <input
+                          type="text"
+                          value={newSessionData.telegramBotUsername}
+                          onChange={e => setNewSessionData(prev => ({ ...prev, telegramBotUsername: e.target.value }))}
+                          placeholder="例如：example_bot"
+                          className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-semibold text-gray-700 mb-1.5">Allow From</label>
+                        <input
+                          type="text"
+                          value={newSessionData.telegramAllowFrom}
+                          onChange={e => setNewSessionData(prev => ({ ...prev, telegramAllowFrom: e.target.value }))}
+                          placeholder="例如：123456789"
+                          className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between mb-1.5">
+                        <label className="block text-sm font-semibold text-gray-700">Bot Token</label>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setNewSessionData(prev => ({ ...prev, showTelegramToken: !prev.showTelegramToken }))}
+                            className="text-xs text-blue-600 hover:text-blue-700 font-semibold"
+                          >
+                            {newSessionData.showTelegramToken ? '隐藏' : '显示'}
+                          </button>
+                        </div>
+                      </div>
+                      <input
+                        type={newSessionData.showTelegramToken ? 'text' : 'password'}
+                        value={newSessionData.telegramBotToken}
+                        onChange={e => setNewSessionData(prev => ({ ...prev, telegramBotToken: e.target.value, telegramClearRequested: false }))}
+                        placeholder="输入 Telegram Bot Token"
+                        className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white font-mono text-sm"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-semibold text-gray-700 mb-1.5">Webhook URL</label>
+                        <input type="text" value={newSessionData.telegramWebhookUrl} onChange={e => setNewSessionData(prev => ({ ...prev, telegramWebhookUrl: e.target.value }))} placeholder="https://your-domain.com/telegram/webhook" className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-semibold text-gray-700 mb-1.5">Webhook Path</label>
+                        <input type="text" value={newSessionData.telegramWebhookPath} onChange={e => setNewSessionData(prev => ({ ...prev, telegramWebhookPath: e.target.value }))} placeholder="/telegram/webhook" className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white" />
+                      </div>
+                    </div>
+
+                    <div className="rounded-2xl border border-gray-200 bg-gray-50/60 p-4 flex items-center justify-between gap-4">
+                      <div>
+                        <div className="flex items-center gap-2 text-sm font-semibold text-gray-800">
+                          <span className={`w-2.5 h-2.5 rounded-full ${telegramTestStatus === 'success' ? 'bg-green-500' : telegramTestStatus === 'error' ? 'bg-red-500' : telegramTestStatus === 'testing' ? 'bg-yellow-500' : 'bg-gray-400'}`}></span>
+                          {telegramTestStatus === 'success' ? '连接成功' : telegramTestStatus === 'error' ? '连接失败' : telegramTestStatus === 'testing' ? '测试中' : '未检测'}
+                        </div>
+                        <div className="text-xs text-gray-500 mt-1">{telegramTestMessage}</div>
+                      </div>
+                      <button type="button" onClick={handleTestTelegramBot} disabled={telegramTestStatus === 'testing'} className="px-4 py-2.5 rounded-xl bg-blue-600 text-white font-semibold whitespace-nowrap disabled:opacity-60">
+                        {telegramTestStatus === 'testing' ? '测试中...' : '测试 Bot'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <div className="flex-1 flex flex-col min-h-0 border border-gray-100 rounded-2xl overflow-hidden mt-2 bg-gray-50/30">
                 <div className="flex p-1 bg-gray-100/50 gap-1 overflow-x-auto no-scrollbar">
                   {[
@@ -623,7 +915,7 @@ export default function Sidebar({
                 </div>
                 <div className="flex-1 relative">
                   <textarea 
-                    value={newSessionData[`${activeTab}Content` as keyof typeof newSessionData]}
+                    value={String(newSessionData[`${activeTab}Content` as keyof typeof newSessionData] || '')}
                     onChange={e => setNewSessionData(prev => ({...prev, [`${activeTab}Content`]: e.target.value}))}
                     placeholder={templates[activeTab as keyof typeof templates]}
                     className="w-full h-36 p-4 bg-transparent outline-none transition-all resize-none text-[13px] font-mono text-gray-900 border-0 focus:ring-0 leading-relaxed"
@@ -631,23 +923,27 @@ export default function Sidebar({
                 </div>
               </div>
 
-              <div className="pt-2 flex gap-3">
-                <button 
-                  type="button" 
-                  onClick={() => setIsModalOpen(false)}
-                  className="flex-1 px-4 py-2.5 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-xl font-bold transition-all active:scale-[0.98]"
-                >
-                  取消
-                </button>
-                <button 
-                  type="submit" 
-                  disabled={!newSessionData.name.trim()}
-                  className="flex-1 px-4 py-2.5 text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-xl font-bold transition-all shadow-lg shadow-blue-500/20 active:scale-[0.98]"
-                >
-                  {modalMode === 'create' ? '确认创建' : '保存'}
-                </button>
+              </form>
+              <div className="sticky bottom-0 bg-white border-t border-gray-100 pt-4 pb-6 px-6 mt-4">
+                <div className="pt-2 flex gap-3">
+                  <button 
+                    type="button" 
+                    onClick={() => setIsModalOpen(false)}
+                    className="flex-1 px-4 py-2.5 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-xl font-bold transition-all active:scale-[0.98]"
+                  >
+                    取消
+                  </button>
+                  <button 
+                    type="submit"
+                    form="agent-create-form"
+                    disabled={!newSessionData.name.trim()}
+                    className="flex-1 px-4 py-2.5 text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-xl font-bold transition-all shadow-lg shadow-blue-500/20 active:scale-[0.98]"
+                  >
+                    {modalMode === 'create' ? '确认创建' : '保存'}
+                  </button>
+                </div>
               </div>
-            </form>
+            </div>
           </div>
         </div>
       )}
@@ -692,23 +988,44 @@ export default function Sidebar({
                     </span>
                   </div>
                 </div>
+
+                <div className="group">
+                  <label className="block text-sm font-semibold text-gray-700 mb-1.5">Telegram Bot</label>
+                  <div className="bg-gray-50 p-3 rounded-xl border border-gray-100 text-sm text-gray-900 space-y-1">
+                    <div>入口状态：{viewingSession.telegramEnabled ? '已启用' : '未启用'}</div>
+                    {viewingSession.telegramBotUsername ? <div>Bot 用户名：@{viewingSession.telegramBotUsername}</div> : null}
+                    {viewingSession.telegramAllowFrom ? <div>Allow From：已配置</div> : null}
+                    {viewingSession.telegramWebhookUrl ? <div>Webhook URL：已配置</div> : null}
+                    {viewingSession.telegramWebhookPath ? <div>Webhook Path：{viewingSession.telegramWebhookPath}</div> : null}
+                    <div>Token：{viewingSession.telegramHasToken ? '已保存' : '未保存'}</div>
+                  </div>
+                </div>
               </div>
 
-              <div className="pt-2 flex gap-3">
+              <div className="pt-2 grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <button 
                   onClick={() => handleStartEdit(null, viewingSession)}
-                  className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-white border border-blue-200 text-blue-600 hover:bg-blue-50 hover:border-blue-300 rounded-xl font-bold transition-all"
+                  className="flex items-center justify-center gap-2 px-4 py-3 bg-white border border-blue-200 text-blue-600 hover:bg-blue-50 hover:border-blue-300 rounded-xl font-bold transition-all"
                 >
                   <Edit2 className="w-4 h-4" />
                   修改
                 </button>
-        <button 
+                <button
+                  onClick={() => handleUnbindTelegramBot(viewingSession.id)}
+                  disabled={!viewingSession.telegramEnabled && !viewingSession.telegramHasToken && !viewingSession.telegramBotUsername}
+                  className="flex items-center justify-center gap-2 px-4 py-3 bg-white border border-amber-200 text-amber-600 hover:bg-amber-50 hover:border-amber-300 rounded-xl font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <X className="w-4 h-4" />
+                  解绑 Telegram 入口
+                </button>
+                <button 
                   onClick={(e) => { setIsInfoModalOpen(false); confirmDeleteSession(e, viewingSession.id); }}
                   disabled={viewingSession.id === 'main' || viewingSession.agentId === 'main'}
-                  className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-red-50 text-red-600 border border-red-100 hover:bg-red-100 hover:border-red-200 rounded-xl font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  title={viewingSession.id === 'main' || viewingSession.agentId === 'main' ? 'main 为系统默认主体，不可删除' : '删除该智能体'}
+                  className="flex items-center justify-center gap-2 px-4 py-3 bg-red-50 text-red-600 border border-red-100 hover:bg-red-100 hover:border-red-200 rounded-xl font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Trash2 className="w-4 h-4" />
-                  删除
+                  {viewingSession.id === 'main' || viewingSession.agentId === 'main' ? 'main 不可删' : '删除'}
                 </button>
               </div>
             </div>

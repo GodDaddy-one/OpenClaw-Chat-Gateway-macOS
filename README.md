@@ -241,6 +241,58 @@ Dashboard URL: http://127.0.0.1:18789/#token=xxxxxx
 
 ---
 
+## 测试版新增功能
+
+> 当前版本为测试版，重点验证智能体编辑流程、Telegram Bot 入口配置和前后端一致性。
+
+### 智能体编辑体验增强
+- 新建/编辑智能体弹窗恢复为更完整的宽布局
+- 移动端弹窗滚动与底部操作区可用性增强
+- 支持在一个界面内集中编辑 SOUL / USER / AGENTS / TOOLS / HEARTBEAT / IDENTITY
+
+### 人格属性一键生成
+- 新增四个人格输入字段：
+  - 核心角色定位
+  - 性格与价值观
+  - 沟通表达风格
+  - 核心能力范围
+- 提供“人格属性一键生成”能力
+- 支持预设模板：投资顾问、技术专家、生活助理、内容创作、学习导师
+- 可自动生成基础的 SOUL / IDENTITY / USER 内容
+
+### Telegram Bot 入口配置
+- 智能体编辑页新增 Telegram Bot 配置区块
+- 支持字段：
+  - Bot 名称
+  - Bot Token
+  - Allow From
+  - Webhook URL
+  - Webhook Path
+- 支持测试 Bot 连接
+- 支持测试状态展示：未检测 / 测试中 / 成功 / 失败
+- 支持 Telegram 入口解绑
+
+### main / Bot / Session 一致性优化
+- 只保留一个 main 主体
+- main 不可删除
+- Telegram Bot 按“入口附件”处理，而不是独立角色
+- 删除非 main 智能体时，同步清理关联 Telegram 配置与会话残留
+- 解绑 Telegram 入口时，同步清理前端详情、表单与后端配置残留
+
+### 前后端同步与缓存清理
+- 编辑页 Telegram 配置支持保存与回显
+- 删除无效会话时，自动清理前端本地缓存
+- 删除当前会话时，同步清理 active session 与详情状态
+- 列表接口补充 Telegram 摘要状态，便于前端一致展示
+
+### 关于页与项目信息
+- 关于页版本号更新为 `1.10.0-macos`
+- 检查更新指向当前仓库发布页
+- GitHub 链接更新为当前仓库
+- 作者与改编信息已更新为当前项目版本
+
+---
+
 ## 打包发布
 
 ### 生成 macOS 发布包
@@ -470,6 +522,25 @@ Create a distributable macOS package:
 ```
 
 This produces a tarball you can upload to GitHub Releases or share with testers.
+
+---
+
+## What is added in this test build
+
+> This build focuses on validating the agent editor flow, Telegram Bot entry configuration, and frontend/backend consistency.
+
+- Restored a fuller agent editor modal layout with better mobile behavior
+- Added persona fields and one-click generation for SOUL / IDENTITY / USER content
+- Added Telegram Bot entry configuration fields:
+  - Bot name
+  - Bot token
+  - Allow From
+  - Webhook URL
+  - Webhook Path
+- Added bot connection test states (idle / testing / success / error)
+- Treated Telegram Bot as an entry attachment instead of a separate agent role
+- Improved cleanup of stale sessions, Telegram bindings, and frontend cache remnants
+- Updated About page branding, version label, and repository update target
 
 ---
 
